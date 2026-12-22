@@ -9,7 +9,7 @@ from typing import Any
 
 import joblib
 import numpy as np
-from flask import Flask, jsonify, render_template, request
+from flask import Flask, jsonify, render_template, request, send_from_directory
 
 from preprocess import clean_text, ensure_nltk_resources
 
@@ -127,6 +127,16 @@ def payload_too_large(_err):
 @app.get("/")
 def index():
     return render_template("index.html")
+
+
+@app.get("/background.gif")
+def background_gif():
+    return send_from_directory(BASE_DIR / "templates", "background.gif")
+
+
+@app.get("/logo.png")
+def logo_png():
+    return send_from_directory(BASE_DIR / "templates", "logo.png")
 
 
 @app.get("/health")
