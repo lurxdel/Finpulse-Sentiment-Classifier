@@ -4,11 +4,16 @@ import html
 import math
 import re
 from functools import lru_cache
+from pathlib import Path
 from typing import Iterable
 
 import nltk
 from nltk.corpus import stopwords
 from nltk.stem import WordNetLemmatizer
+
+_LOCAL_NLTK_DIR = Path(__file__).resolve().parent / "nltk_data"
+if str(_LOCAL_NLTK_DIR) not in nltk.data.path:
+    nltk.data.path.insert(0, str(_LOCAL_NLTK_DIR))
 
 _CONTROL_CHARS_RE = re.compile(r"[\x00-\x08\x0b\x0c\x0e-\x1f\x7f]")
 _HTML_TAG_RE = re.compile(r"<[^>]+>")
@@ -120,7 +125,8 @@ def ensure_nltk_resources() -> None:
         try:
             nltk.data.find(locator)
         except LookupError:
-            nltk.download(pkg, quiet=True)
+            _LOCAL_NLTK_DIR.mkdir(parents=True, exist_ok=True)
+            nltk.download(pkg, download_dir=str(_LOCAL_NLTK_DIR), quiet=True)
 
 
 @lru_cache(maxsize=1)
