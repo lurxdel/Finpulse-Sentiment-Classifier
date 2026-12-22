@@ -1,0 +1,7 @@
+Class / Aggregate,Precision,Recall,F1-Score,Support
+Bearish,0.5944,0.6167,0.6054,347
+Bullish,0.685,0.7294,0.7065,462
+Neutral,0.8791,0.8537,0.8662,1490
+Accuracy (Micro Avg),0.793,0.793,0.793,2299
+Macro Avg,0.7195,0.7333,0.726,2299
+Weighted Avg,0.7971,0.793,0.7947,2299

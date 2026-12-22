@@ -1,0 +1,30 @@
+{
+  "project_name": "Financial News Sentiment Decision Support System",
+  "dataset_id": "zeroshot/twitter-financial-news-sentiment",
+  "best_model_name": "Logistic Regression",
+  "best_model_description": {
+    "family": "Discriminative Linear",
+    "hyperparameters": "LogisticRegression(C=2.0, max_iter=1000, class_weight='balanced', random_state=42)",
+    "characteristics": "Multinomial cross-entropy optimization with balanced class weighting and well-calibrated probabilities."
+  },
+  "classes": [
+    "Bearish",
+    "Bullish",
+    "Neutral"
+  ],
+  "metrics": {
+    "accuracy": 0.793,
+    "macro_precision": 0.7195,
+    "macro_recall": 0.7333,
+    "macro_f1": 0.726,
+    "weighted_precision": 0.7971,
+    "weighted_recall": 0.793,
+    "weighted_f1": 0.7947
+  },
+  "tfidf_features": 11534,
+  "train_size": 9192,
+  "test_size": 2299,
+  "model_file_kb": 271.34,
+  "vectorizer_file_kb": 444.74,
+  "trained_at_utc": "2026-12-21T17:24:05.961632+00:00"
+}

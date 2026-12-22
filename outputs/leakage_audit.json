@@ -1,0 +1,91 @@
+{
+  "raw_records": 11931,
+  "after_null_guard": 11931,
+  "after_raw_dedup": 11931,
+  "empty_after_cleaning_removed": 24,
+  "post_cleaning_duplicates_removed": 416,
+  "final_unique_records": 11491,
+  "train_records": 9192,
+  "test_records": 2299,
+  "exact_train_test_cleaned_overlap": 0,
+  "exact_train_test_overlap_pct": 0.0,
+  "avg_raw_words": 12.31,
+  "avg_cleaned_tokens": 8.2,
+  "token_reduction_pct": 33.39,
+  "tfidf_num_features": 11534,
+  "processed_class_distribution": {
+    "Bearish": {
+      "count": 1734,
+      "percentage": 15.09
+    },
+    "Bullish": {
+      "count": 2311,
+      "percentage": 20.11
+    },
+    "Neutral": {
+      "count": 7446,
+      "percentage": 64.8
+    }
+  },
+  "label_shuffle_sanity_check": {
+    "accuracy": 0.4289,
+    "macro_f1": 0.3231,
+    "weighted_f1": 0.452,
+    "passed": true
+  },
+  "top_discriminative_features": {
+    "Bearish": [
+      "down",
+      "lower",
+      "fall",
+      "downgraded",
+      "miss",
+      "cut",
+      "slide",
+      "slip",
+      "target cut",
+      "tumble"
+    ],
+    "Bullish": [
+      "up",
+      "beat",
+      "bullish",
+      "higher",
+      "rise",
+      "pre",
+      "jump",
+      "gain",
+      "upgraded",
+      "positive"
+    ],
+    "Neutral": [
+      "trump",
+      "stock marketscreener",
+      "report result",
+      "declares dividend",
+      "declares",
+      "beat miss",
+      "right",
+      "preview",
+      "ipo",
+      "earnings preview"
+    ]
+  },
+  "normalization_samples": [
+    {
+      "sentiment": "Bearish",
+      "raw_text": "$BYND - JPMorgan reels in expectations on Beyond Meat https://t.co/bd0xbFGjkT",
+      "cleaned_text": "jpmorgan reel expectation beyond meat"
+    },
+    {
+      "sentiment": "Bullish",
+      "raw_text": "$ALTG: Dougherty & Company starts at Buy",
+      "cleaned_text": "dougherty company start buy"
+    },
+    {
+      "sentiment": "Neutral",
+      "raw_text": "$LB - MKM Partners puts a number on Victoria's Secret https://t.co/VSzHLqLBgE",
+      "cleaned_text": "mkm partner put number victoria secret"
+    }
+  ]
+}

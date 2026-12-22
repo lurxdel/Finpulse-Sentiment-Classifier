@@ -1,0 +1,888 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>FinPulse — Market Sentiment Classifier</title>
+  <style>
+    :root {
+      --canvas: #0b1120;
+      --surface: #111827;
+      --surface-alt: #0f172a;
+      --border: #1f2937;
+      --border-strong: #334155;
+      --text: #f1f5f9;
+      --muted: #94a3b8;
+      --accent: #06b6d4;
+      --accent-hover: #0891b2;
+      --bearish: #f43f5e;
+      --bullish: #10b981;
+      --neutral: #38bdf8;
+      --uncertain: #f59e0b;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    body {
+      font-family: "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      background: radial-gradient(circle at top right, #172554 0%, var(--canvas) 48%);
+      color: var(--text);
+      min-height: 100vh;
+      padding: 28px 20px 44px;
+      line-height: 1.5;
+    }
+
+    .shell {
+      max-width: 1100px;
+      margin: 0 auto;
+      display: flex;
+      flex-direction: column;
+      gap: 20px;
+    }
+
+    .topbar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+      flex-wrap: wrap;
+      padding-bottom: 14px;
+      border-bottom: 1px solid var(--border);
+    }
+
+    .title-group {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+
+    .topbar h1 {
+      font-size: 1.5rem;
+      font-weight: 800;
+      letter-spacing: -0.03em;
+      color: #ffffff;
+    }
+
+    .divider {
+      width: 1px;
+      height: 18px;
+      background: var(--border-strong);
+    }
+
+    .tagline {
+      font-size: 0.9rem;
+      color: var(--muted);
+      font-weight: 500;
+    }
+
+    .api-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      background: var(--surface);
+      border: 1px solid var(--border-strong);
+      border-radius: 8px;
+      padding: 6px 12px;
+      font-size: 0.8rem;
+      font-weight: 600;
+      color: var(--muted);
+    }
+
+    .dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: #64748b;
+    }
+
+    .dot.online {
+      background: var(--bullish);
+      box-shadow: 0 0 10px rgba(16, 185, 129, 0.7);
+    }
+
+    .dot.offline {
+      background: var(--bearish);
+    }
+
+    .workspace {
+      display: grid;
+      grid-template-columns: 1fr 1.08fr;
+      gap: 20px;
+      align-items: stretch;
+    }
+
+    @media (max-width: 820px) {
+      .workspace {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    .panel {
+      background: rgba(17, 24, 39, 0.92);
+      border: 1px solid var(--border-strong);
+      border-radius: 14px;
+      padding: 20px;
+      box-shadow: 0 10px 30px rgba(0, 0, 0, 0.32);
+    }
+
+    .panel-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 12px;
+    }
+
+    .panel-title {
+      font-size: 0.82rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      color: #cbd5e1;
+    }
+
+    .counter {
+      font-size: 0.78rem;
+      color: var(--muted);
+      font-variant-numeric: tabular-nums;
+    }
+
+    textarea {
+      width: 100%;
+      background: var(--surface-alt);
+      border: 1px solid var(--border-strong);
+      border-radius: 10px;
+      padding: 14px;
+      color: var(--text);
+      font-family: inherit;
+      font-size: 0.95rem;
+      resize: vertical;
+      min-height: 155px;
+      transition: border-color 0.15s ease, box-shadow 0.15s ease;
+    }
+
+    textarea::placeholder {
+      color: #64748b;
+    }
+
+    textarea:focus {
+      outline: none;
+      border-color: var(--accent);
+      box-shadow: 0 0 0 3px rgba(6, 182, 212, 0.18);
+    }
+
+    .presets {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+      margin-top: 14px;
+    }
+
+    .presets-label {
+      font-size: 0.78rem;
+      color: var(--muted);
+      margin-right: 2px;
+    }
+
+    .chip {
+      background: #1e293b;
+      color: #e2e8f0;
+      border: 1px solid var(--border-strong);
+      border-radius: 6px;
+      padding: 5px 10px;
+      font-size: 0.78rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: background 0.15s ease, border-color 0.15s ease;
+    }
+
+    .chip:hover {
+      background: #334155;
+      border-color: var(--accent);
+    }
+
+    .actions {
+      display: flex;
+      justify-content: flex-end;
+      gap: 10px;
+      margin-top: 16px;
+    }
+
+    .btn-accent,
+    .btn-ghost {
+      border-radius: 9px;
+      padding: 10px 18px;
+      font-size: 0.88rem;
+      font-weight: 700;
+      cursor: pointer;
+      transition: background 0.15s ease, opacity 0.15s ease;
+    }
+
+    .btn-accent {
+      background: var(--accent);
+      color: #082f49;
+      border: none;
+    }
+
+    .btn-accent:hover {
+      background: var(--accent-hover);
+      color: #ffffff;
+    }
+
+    .btn-accent:disabled {
+      opacity: 0.6;
+      cursor: not-allowed;
+    }
+
+    .btn-ghost {
+      background: transparent;
+      color: #cbd5e1;
+      border: 1px solid var(--border-strong);
+    }
+
+    .btn-ghost:hover {
+      background: #1e293b;
+    }
+
+    .alert {
+      margin-top: 12px;
+      padding: 10px 12px;
+      border-radius: 8px;
+      background: rgba(244, 63, 94, 0.14);
+      border: 1px solid rgba(244, 63, 94, 0.45);
+      color: #fda4af;
+      font-size: 0.84rem;
+      font-weight: 500;
+    }
+
+    .hidden {
+      display: none !important;
+    }
+
+    .output-panel {
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+    }
+
+    .empty-state {
+      text-align: center;
+      padding: 40px 16px;
+    }
+
+    .empty-title {
+      font-size: 1rem;
+      font-weight: 700;
+      color: #cbd5e1;
+      margin-bottom: 6px;
+    }
+
+    .empty-sub {
+      font-size: 0.86rem;
+      color: var(--muted);
+      max-width: 340px;
+      margin: 0 auto;
+    }
+
+    .kpi-strip {
+      display: flex;
+      align-items: flex-end;
+      justify-content: space-between;
+      gap: 12px;
+      padding-bottom: 14px;
+      border-bottom: 1px solid var(--border);
+    }
+
+    .kpi-label {
+      font-size: 0.72rem;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      color: var(--muted);
+      margin-bottom: 4px;
+    }
+
+    .kpi-verdict {
+      font-size: 1.45rem;
+      font-weight: 800;
+      letter-spacing: -0.02em;
+    }
+
+    .kpi-verdict.bearish { color: var(--bearish); }
+    .kpi-verdict.bullish { color: var(--bullish); }
+    .kpi-verdict.neutral { color: var(--neutral); }
+    .kpi-verdict.uncertain { color: var(--uncertain); }
+
+    .kpi-right {
+      text-align: right;
+    }
+
+    .kpi-score {
+      font-size: 1.45rem;
+      font-weight: 800;
+      font-variant-numeric: tabular-nums;
+      color: #ffffff;
+    }
+
+    .signal-box {
+      margin-top: 14px;
+      background: var(--surface-alt);
+      border: 1px solid var(--border-strong);
+      border-left: 4px solid var(--accent);
+      border-radius: 8px;
+      padding: 12px 14px;
+    }
+
+    .signal-box.bearish { border-left-color: var(--bearish); }
+    .signal-box.bullish { border-left-color: var(--bullish); }
+    .signal-box.neutral { border-left-color: var(--neutral); }
+    .signal-box.uncertain { border-left-color: var(--uncertain); }
+
+    .signal-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      margin-bottom: 4px;
+    }
+
+    .signal-title {
+      font-size: 0.9rem;
+      font-weight: 700;
+      color: #ffffff;
+    }
+
+    .tier-pill {
+      font-size: 0.72rem;
+      font-weight: 700;
+      padding: 2px 8px;
+      border-radius: 999px;
+      background: #1e293b;
+      color: #cbd5e1;
+    }
+
+    .signal-note {
+      font-size: 0.83rem;
+      color: var(--muted);
+    }
+
+    .block {
+      margin-top: 16px;
+    }
+
+    .block-title {
+      font-size: 0.74rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      color: var(--muted);
+      margin-bottom: 8px;
+    }
+
+    .bars {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .bar-row {
+      display: grid;
+      grid-template-columns: 74px 1fr 52px;
+      align-items: center;
+      gap: 10px;
+      font-size: 0.83rem;
+    }
+
+    .bar-label {
+      font-weight: 600;
+      color: #cbd5e1;
+    }
+
+    .bar-track {
+      height: 9px;
+      background: #1e293b;
+      border-radius: 999px;
+      overflow: hidden;
+    }
+
+    .bar-fill {
+      height: 100%;
+      border-radius: 999px;
+      transition: width 0.25s ease;
+    }
+
+    .bar-fill.bearish { background: var(--bearish); }
+    .bar-fill.bullish { background: var(--bullish); }
+    .bar-fill.neutral { background: var(--neutral); }
+
+    .bar-val {
+      text-align: right;
+      font-weight: 700;
+      font-variant-numeric: tabular-nums;
+      color: #f8fafc;
+    }
+
+    .token-wrap {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+    }
+
+    .token-chip {
+      font-family: "Cascadia Code", Consolas, monospace;
+      font-size: 0.76rem;
+      background: #1e293b;
+      border: 1px solid var(--border-strong);
+      color: #e2e8f0;
+      padding: 3px 8px;
+      border-radius: 5px;
+    }
+
+    .table-scroll {
+      overflow-x: auto;
+    }
+
+    .log-table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 0.84rem;
+    }
+
+    .log-table th {
+      text-align: left;
+      font-size: 0.74rem;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      color: var(--muted);
+      padding: 8px 10px;
+      border-bottom: 1px solid var(--border-strong);
+    }
+
+    .log-table td {
+      padding: 9px 10px;
+      border-bottom: 1px solid var(--border);
+      color: #e2e8f0;
+    }
+
+    .log-table tr:last-child td {
+      border-bottom: none;
+    }
+
+    .pill-sm {
+      display: inline-block;
+      padding: 2px 9px;
+      border-radius: 999px;
+      font-size: 0.75rem;
+      font-weight: 700;
+    }
+
+    .pill-sm.bearish { background: rgba(244, 63, 94, 0.16); color: #fda4af; }
+    .pill-sm.bullish { background: rgba(16, 185, 129, 0.16); color: #6ee7b7; }
+    .pill-sm.neutral { background: rgba(56, 189, 248, 0.16); color: #7dd3fc; }
+    .pill-sm.uncertain { background: rgba(245, 158, 11, 0.16); color: #fcd34d; }
+
+    .foot {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 10px;
+      flex-wrap: wrap;
+      font-size: 0.78rem;
+      color: var(--muted);
+    }
+
+    .foot a {
+      color: var(--accent);
+      text-decoration: none;
+      font-weight: 600;
+    }
+
+    .foot a:hover {
+      text-decoration: underline;
+    }
+  </style>
+</head>
+<body>
+  <div class="shell">
+    <header class="topbar">
+      <div class="title-group">
+        <h1>FinPulse</h1>
+        <span class="divider"></span>
+        <span class="tagline">Financial News Sentiment Classifier</span>
+      </div>
+      <div class="api-badge" id="status-pill" aria-live="polite">
+        <span class="dot" id="status-dot"></span>
+        <span id="status-text">Connecting...</span>
+      </div>
+    </header>
+
+    <main class="workspace">
+      <section class="panel composer-panel">
+        <div class="panel-head">
+          <label for="news-input" class="panel-title">Headline / Tweet Input</label>
+          <span class="counter" id="char-counter">0 / 2000</span>
+        </div>
+
+        <textarea
+          id="news-input"
+          rows="6"
+          maxlength="2000"
+          placeholder="Enter a financial headline, earnings update, or market tweet..."
+        ></textarea>
+
+        <div class="presets">
+          <span class="presets-label">Try example:</span>
+          <button type="button" class="chip" id="sample-bearish">Downgrade</button>
+          <button type="button" class="chip" id="sample-bullish">Earnings Beat</button>
+          <button type="button" class="chip" id="sample-neutral">Schedule Notice</button>
+          <button type="button" class="chip" id="sample-uncertain">Mixed Outlook</button>
+        </div>
+
+        <div class="actions">
+          <button type="button" class="btn-ghost" id="clear-btn">Reset</button>
+          <button type="button" class="btn-accent" id="analyze-btn">Run Classification</button>
+        </div>
+
+        <div class="alert hidden" id="error-banner" role="alert"></div>
+      </section>
+
+      <section class="panel output-panel">
+        <div class="empty-state" id="empty-state">
+          <div class="empty-title">Awaiting Input</div>
+          <p class="empty-sub">Submit a market headline on the left to inspect sentiment polarity, class probabilities, and normalized tokens.</p>
+        </div>
+
+        <div class="result-content hidden" id="result-card" aria-live="polite">
+          <div class="kpi-strip">
+            <div>
+              <div class="kpi-label">Predicted Sentiment</div>
+              <div class="kpi-verdict" id="verdict-badge">Neutral</div>
+            </div>
+            <div class="kpi-right">
+              <div class="kpi-label">Confidence</div>
+              <div class="kpi-score" id="confidence-value">0.0%</div>
+            </div>
+          </div>
+
+          <div class="signal-box" id="signal-box">
+            <div class="signal-top">
+              <span class="signal-title" id="dss-signal"></span>
+              <span class="tier-pill" id="severity-tag"></span>
+            </div>
+            <p class="signal-note" id="dss-action"></p>
+          </div>
+
+          <div class="block">
+            <div class="block-title">Probability Breakdown</div>
+            <div class="bars" id="prob-grid"></div>
+          </div>
+
+          <div class="block">
+            <div class="block-title">Extracted NLP Tokens</div>
+            <div class="token-wrap" id="cleaned-preview"></div>
+          </div>
+        </div>
+      </section>
+    </main>
+
+    <section class="panel history-panel hidden" id="history-card">
+      <div class="panel-head">
+        <span class="panel-title">Session Log</span>
+        <span class="counter" id="history-count">0 entries</span>
+      </div>
+      <div class="table-scroll">
+        <table class="log-table">
+          <thead>
+            <tr>
+              <th>Input Text</th>
+              <th>Sentiment</th>
+              <th>Confidence</th>
+            </tr>
+          </thead>
+          <tbody id="history-list"></tbody>
+        </table>
+      </div>
+    </section>
+
+    <footer class="foot">
+      <span id="footer-model">Model: Loading...</span>
+      <span>&bull;</span>
+      <a href="/health" target="_blank" rel="noopener noreferrer">Health JSON</a>
+    </footer>
+  </div>
+
+  <script>
+    (() => {
+      const SAMPLES = {
+        bearish: "$BYND - JPMorgan downgrades Beyond Meat and slashes price target amid weak revenue outlook and declining margins.",
+        bullish: "$NVDA surges 8% after beating quarterly earnings estimates, reporting record data center revenue and raising full-year guidance.",
+        neutral: "$MSFT schedules its fiscal fourth quarter earnings conference call for Tuesday afternoon following market close.",
+        uncertain: "A Beginner's Guide to Weathering the Next Recession"
+      };
+
+      const newsInput = document.getElementById("news-input");
+      const charCounter = document.getElementById("char-counter");
+      const analyzeBtn = document.getElementById("analyze-btn");
+      const clearBtn = document.getElementById("clear-btn");
+      const errorBanner = document.getElementById("error-banner");
+      const emptyState = document.getElementById("empty-state");
+      const resultCard = document.getElementById("result-card");
+      const verdictBadge = document.getElementById("verdict-badge");
+      const signalBox = document.getElementById("signal-box");
+      const severityTag = document.getElementById("severity-tag");
+      const confidenceValue = document.getElementById("confidence-value");
+      const dssSignal = document.getElementById("dss-signal");
+      const dssAction = document.getElementById("dss-action");
+      const probGrid = document.getElementById("prob-grid");
+      const cleanedPreview = document.getElementById("cleaned-preview");
+      const statusDot = document.getElementById("status-dot");
+      const statusText = document.getElementById("status-text");
+      const footerModel = document.getElementById("footer-model");
+      const historyCard = document.getElementById("history-card");
+      const historyList = document.getElementById("history-list");
+      const historyCount = document.getElementById("history-count");
+
+      const sessionHistory = [];
+
+      function updateCounter() {
+        charCounter.textContent = `${newsInput.value.length} / 2000`;
+      }
+
+      function showError(msg) {
+        errorBanner.textContent = msg;
+        errorBanner.classList.remove("hidden");
+      }
+
+      function clearError() {
+        errorBanner.textContent = "";
+        errorBanner.classList.add("hidden");
+      }
+
+      async function checkHealth() {
+        try {
+          const resp = await fetch("/health");
+          if (!resp.ok) throw new Error(`HTTP ${resp.status}`);
+          const data = await resp.json();
+          if (data.model_loaded) {
+            statusDot.className = "dot online";
+            statusText.textContent = `Ready · ${data.model_name}`;
+            footerModel.textContent = `Model: ${data.model_name} (${data.tfidf_features.toLocaleString()} TF-IDF features)`;
+          } else {
+            statusDot.className = "dot offline";
+            statusText.textContent = "Model Unavailable";
+            footerModel.textContent = "Model: Not Loaded";
+          }
+        } catch {
+          statusDot.className = "dot offline";
+          statusText.textContent = "Offline";
+          footerModel.textContent = "Model: Offline";
+        }
+      }
+
+      function renderProbabilities(probabilities) {
+        probGrid.textContent = "";
+        const order = ["Bullish", "Neutral", "Bearish"];
+        order.forEach((cls) => {
+          const prob = typeof probabilities[cls] === "number" ? probabilities[cls] : 0;
+          const pct = (prob * 100).toFixed(1);
+
+          const row = document.createElement("div");
+          row.className = "bar-row";
+
+          const name = document.createElement("span");
+          name.className = "bar-label";
+          name.textContent = cls;
+
+          const track = document.createElement("div");
+          track.className = "bar-track";
+
+          const fill = document.createElement("div");
+          fill.className = `bar-fill ${cls.toLowerCase()}`;
+          fill.style.width = `${Math.min(100, Math.max(0, prob * 100))}%`;
+          track.appendChild(fill);
+
+          const val = document.createElement("span");
+          val.className = "bar-val";
+          val.textContent = `${pct}%`;
+
+          row.appendChild(name);
+          row.appendChild(track);
+          row.appendChild(val);
+          probGrid.appendChild(row);
+        });
+      }
+
+      function renderTokens(cleaned) {
+        cleanedPreview.textContent = "";
+        const parts = (cleaned || "").split(/\s+/).filter(Boolean);
+        if (parts.length === 0) {
+          const chip = document.createElement("span");
+          chip.className = "token-chip";
+          chip.textContent = "(none)";
+          cleanedPreview.appendChild(chip);
+          return;
+        }
+        parts.forEach((tok) => {
+          const chip = document.createElement("span");
+          chip.className = "token-chip";
+          chip.textContent = tok;
+          cleanedPreview.appendChild(chip);
+        });
+      }
+
+      function renderHistory() {
+        if (sessionHistory.length === 0) {
+          historyCard.classList.add("hidden");
+          return;
+        }
+        historyCard.classList.remove("hidden");
+        historyCount.textContent = `${sessionHistory.length} ${sessionHistory.length === 1 ? "entry" : "entries"}`;
+        historyList.textContent = "";
+
+        sessionHistory.slice(0, 6).forEach((entry) => {
+          const tr = document.createElement("tr");
+
+          const tdText = document.createElement("td");
+          tdText.textContent = entry.text.length > 90 ? `${entry.text.slice(0, 87)}...` : entry.text;
+
+          const tdSent = document.createElement("td");
+          const pill = document.createElement("span");
+          pill.className = `pill-sm ${entry.sentiment.toLowerCase()}`;
+          pill.textContent = entry.sentiment;
+          tdSent.appendChild(pill);
+
+          const tdConf = document.createElement("td");
+          tdConf.textContent = `${(entry.confidence * 100).toFixed(1)}%`;
+
+          tr.appendChild(tdText);
+          tr.appendChild(tdSent);
+          tr.appendChild(tdConf);
+          historyList.appendChild(tr);
+        });
+      }
+
+      function renderResult(data, rawText) {
+        const clsKey = (data.sentiment || "neutral").toLowerCase();
+        verdictBadge.className = `kpi-verdict ${clsKey}`;
+        verdictBadge.textContent =
+          data.sentiment === "Uncertain"
+            ? `Uncertain (${data.raw_prediction})`
+            : data.sentiment;
+
+        signalBox.className = `signal-box ${clsKey}`;
+        severityTag.textContent = data.severity;
+        confidenceValue.textContent = `${(data.confidence * 100).toFixed(1)}%`;
+        dssSignal.textContent = data.dss_signal;
+        dssAction.textContent = data.recommended_action;
+
+        renderProbabilities(data.probabilities || {});
+        renderTokens(data.cleaned_preview);
+
+        emptyState.classList.add("hidden");
+        resultCard.classList.remove("hidden");
+
+        sessionHistory.unshift({
+          text: rawText,
+          sentiment: data.sentiment,
+          confidence: data.confidence
+        });
+        renderHistory();
+      }
+
+      async function analyzeText() {
+        clearError();
+        const text = newsInput.value.trim();
+        if (text.length < 5) {
+          showError("Please enter at least 5 characters.");
+          return;
+        }
+
+        analyzeBtn.disabled = true;
+        analyzeBtn.textContent = "Classifying...";
+
+        const controller = new AbortController();
+        const timeoutId = setTimeout(() => controller.abort(), 30000);
+
+        try {
+          const resp = await fetch("/predict", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ text }),
+            signal: controller.signal
+          });
+
+          const body = await resp.json().catch(() => ({}));
+          if (!resp.ok) {
+            showError(body.detail || `HTTP ${resp.status}`);
+            return;
+          }
+
+          renderResult(body, text);
+        } catch (err) {
+          if (err.name === "AbortError") {
+            showError("Request timed out.");
+          } else {
+            showError("Unable to reach the API server.");
+          }
+        } finally {
+          clearTimeout(timeoutId);
+          analyzeBtn.disabled = false;
+          analyzeBtn.textContent = "Run Classification";
+        }
+      }
+
+      document.getElementById("sample-bearish").addEventListener("click", () => {
+        newsInput.value = SAMPLES.bearish;
+        updateCounter();
+        clearError();
+      });
+      document.getElementById("sample-bullish").addEventListener("click", () => {
+        newsInput.value = SAMPLES.bullish;
+        updateCounter();
+        clearError();
+      });
+      document.getElementById("sample-neutral").addEventListener("click", () => {
+        newsInput.value = SAMPLES.neutral;
+        updateCounter();
+        clearError();
+      });
+      document.getElementById("sample-uncertain").addEventListener("click", () => {
+        newsInput.value = SAMPLES.uncertain;
+        updateCounter();
+        clearError();
+      });
+
+      clearBtn.addEventListener("click", () => {
+        newsInput.value = "";
+        updateCounter();
+        clearError();
+        resultCard.classList.add("hidden");
+        emptyState.classList.remove("hidden");
+      });
+
+      newsInput.addEventListener("input", updateCounter);
+      analyzeBtn.addEventListener("click", analyzeText);
+
+      newsInput.addEventListener("keydown", (e) => {
+        if ((e.ctrlKey || e.metaKey) && e.key === "Enter") {
+          analyzeText();
+        }
+      });
+
+      updateCounter();
+      checkHealth();
+
+      const demoParam = new URLSearchParams(window.location.search).get("demo");
+      if (demoParam && Object.prototype.hasOwnProperty.call(SAMPLES, demoParam)) {
+        newsInput.value = SAMPLES[demoParam];
+        updateCounter();
+        setTimeout(() => analyzeText(), 300);
+      }
+    })();
+  </script>
+</body>
+</html>

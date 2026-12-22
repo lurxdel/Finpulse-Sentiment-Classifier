@@ -1,0 +1,42 @@
+{
+  "total_rows": 11931,
+  "columns": [
+    "text",
+    "label",
+    "source_split",
+    "sentiment"
+  ],
+  "train_split_rows": 9543,
+  "valid_split_rows": 2388,
+  "missing_values": {
+    "text": 0,
+    "label": 0,
+    "source_split": 0,
+    "sentiment": 0
+  },
+  "exact_row_duplicates": 0,
+  "duplicate_text_rows": 0,
+  "class_distribution": {
+    "Bearish": {
+      "count": 1789,
+      "percentage": 14.99
+    },
+    "Bullish": {
+      "count": 2398,
+      "percentage": 20.1
+    },
+    "Neutral": {
+      "count": 7744,
+      "percentage": 64.91
+    }
+  },
+  "avg_raw_word_count": 12.21,
+  "median_raw_word_count": 12.0,
+  "max_raw_word_count": 33,
+  "rows_with_urls": 5612,
+  "rows_with_cashtags": 1804,
+  "rows_with_mentions": 370,
+  "rows_with_hashtags": 1120,
+  "rows_with_digits": 7810,
+  "rows_with_html_entities": 3
+}
